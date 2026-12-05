@@ -1,0 +1,38 @@
+# ---- 用户本地数据（含 Token，绝不要提交）----
+config.json
+error.log
+
+# ---- 下载的模型文件 ----
+downloads/
+*.gguf
+*.gguf.part
+*.gguf.part.meta
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+*.spec
+
+# ---- PyInstaller / 运行时残留 ----
+_runtime/
+_MEI*/
+_repro/
+_t_*/
+_dl_*/
+
+# ---- 编辑器 / 系统 ----
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# ---- 打包产物（通过 Releases 发布）----
+ModelScopeGGUF.exe
+ModelScopeGGUF-portable/
+*.zip
