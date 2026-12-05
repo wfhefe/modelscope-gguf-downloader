@@ -1,10 +1,10 @@
 # ModelScope GGUF Downloader
 
 [![Python](https://img.shields.io/badge/Python-3.8%2B-blue)](https://www.python.org/)
-[![Platform](https://img.shields.io/badge/Platform-Windows-lightgrey)]()
+[![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux-lightgrey)]()
 [![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
-一个专注 **GGUF 模型**的 ModelScope（魔搭）下载器，图形界面，Windows 双击即用。
+一个专注 **GGUF 模型**的 ModelScope（魔搭）下载器，图形界面，支持 **Windows 10/11（32/64 位）与 Linux（x86_64 / arm64）**，双击即用、无需装 Python。
 
 > 专为本地跑大模型准备：搜到模型 → 选量化版本 → 多线程下载到本地，直接丢给 llama.cpp / LM Studio / Ollama。
 
@@ -31,24 +31,47 @@
 
 ## 下载使用
 
-**方式一：单文件 exe（推荐）**
+从 [Releases](../../releases) 按平台下载，**都不需要安装 Python**：
 
-从 [Releases](../../releases) 下载 `ModelScopeGGUF.exe`，双击运行。不需要装 Python。
+| 平台 | 文件 | 大小 |
+| --- | --- | --- |
+| Windows 64 位 | `ModelScopeGGUF-windows-x64.exe` | 12 MB |
+| Windows 32 位 | `ModelScopeGGUF-windows-x86.exe` | 10 MB |
+| Linux x86_64（含 WSL） | `ModelScopeGGUF-linux-x86_64` | 25 MB |
+| Linux arm64（树莓派、ARM 服务器） | `ModelScopeGGUF-linux-arm64` | 24 MB |
 
-> 首次启动会解压到临时目录，需要 3～10 秒，属正常现象。
+**Windows**：双击运行。首次启动会解压到临时目录，需 3～10 秒，属正常现象。
 
-**方式二：便携版**
-
-下载便携版压缩包，解压后双击里面的 exe。启动更快，适合拷到 U 盘随身带。
-
-**方式三：源码运行**
+**Linux**：需要给执行权限。
 
 ```bash
-git clone https://github.com/USERNAME/modelscope-gguf-downloader.git
+chmod +x ModelScopeGGUF-linux-x86_64
+./ModelScopeGGUF-linux-x86_64
+```
+
+> Linux 无桌面环境时无法运行（这是图形界面程序）。WSL2 需要装 WSLg 才能显示窗口。
+> 如果提示缺 tkinter 或字体，装一下：`sudo apt install python3-tk fonts-noto-cjk`
+
+**源码运行**
+
+```bash
+git clone https://github.com/wfhefe/modelscope-gguf-downloader.git
 cd modelscope-gguf-downloader
 pip install requests
 python ms_gguf_gui.py
 ```
+
+**自己打包**
+
+```bash
+pip install pyinstaller requests
+python -m PyInstaller --noconfirm --clean ModelScopeGGUF.spec
+```
+
+> 用 spec 文件而不是命令行参数，避免不同 shell 对 `--add-data` 分隔符
+> （Windows `;` / Linux `:`）处理不一致。PyInstaller **不能交叉编译**，
+> Windows 上只能打 Windows 包，Linux 包必须在 Linux 上打。
+> 本项目的 4 个平台包由 [GitHub Actions](.github/workflows/build.yml) 自动构建。
 
 ## 为什么需要多线程
 
@@ -82,10 +105,12 @@ ModelScope 的 CDN 对**单个连接**有速度限制。同一个 610 MB 文件�
 ## 项目结构
 
 ```
-ms_gguf_gui.py      # 图形界面（tkinter）
-ms_gguf_client.py   # API 与下载引擎（无界面依赖，可单独调用）
-run.bat             # Windows 源码启动脚本
-icon.ico / icon.png # 程序图标
+ms_gguf_gui.py        # 图形界面（tkinter），含深浅色主题
+ms_gguf_client.py     # API 与下载引擎（无界面依赖，可单独调用）
+ModelScopeGGUF.spec   # PyInstaller 打包配置（跨平台构建用）
+.github/workflows/    # CI：四平台自动构建并发布
+run.bat               # Windows 源码启动脚本
+icon.ico / icon.png   # 程序图标
 ```
 
 `ms_gguf_client.py` 可以脱离界面单独使用：
@@ -106,14 +131,6 @@ client.download_file(
 )
 ```
 
-## 打包成 exe
-
-```bash
-pip install pyinstaller pillow
-python -m PyInstaller --noconfirm --clean --onefile --windowed \
-    --name "ModelScopeGGUF" --icon icon.ico ms_gguf_gui.py
-```
-
 ## 常见问题
 
 **搜索失败 / 网络错误**
@@ -126,7 +143,14 @@ python -m PyInstaller --noconfirm --clean --onefile --windowed \
 程序会在 45 秒无数据时判定卡死并自动重试 3 次。仍失败就右键 → 继续，会从断点接着下。
 
 **单文件 exe 启动不了**
-个别杀毒软件会拦截 PyInstaller 的临时解压。加白名单，或改用便携版。
+个别杀毒软件会拦截 PyInstaller 的临时解压。加个白名单即可。
+
+**Linux 下报错 / 不显示窗口**
+本程序是图形界面，需要桌面环境：
+- 无桌面环境（纯服务器、SSH）无法运行
+- WSL2 需要 WSLg（Win11 自带；Win10 需手动配置）才能显示窗口
+- 缺 tkinter：`sudo apt install python3-tk fonts-noto-cjk`
+- 中文显示为方块：安装中文字体 `sudo apt install fonts-noto-cjk`
 
 ## 免责声明
 
