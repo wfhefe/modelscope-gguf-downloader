@@ -17,6 +17,8 @@ venv/
 build/
 dist/
 *.spec
+# 但打包配置本身要提交（CI 依赖它）
+!ModelScopeGGUF.spec
 
 # ---- PyInstaller / 运行时残留 ----
 _runtime/

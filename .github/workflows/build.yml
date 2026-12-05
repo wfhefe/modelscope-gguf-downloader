@@ -53,13 +53,11 @@ jobs:
           python -c "import struct,sys; assert struct.calcsize('P')*8 == ($([ ${{ matrix.arch }} = x86 ] && echo 32 || echo 64)), 'wrong interpreter bits'"
 
       - name: Build single-file exe
+        shell: bash
         run: |
-          python -m PyInstaller --noconfirm --clean --onefile --windowed ^
-            --name ModelScopeGGUF --icon icon.ico ^
-            --add-data "icon.ico;." --add-data "icon.png;." ^
-            --exclude-module tkinter.test --exclude-module test ^
-            --exclude-module unittest --exclude-module pydoc_data ^
-            --exclude-module sqlite3 ms_gguf_gui.py
+          # 用 spec 文件构建：避免 PowerShell/cmd/bash 对 --add-data 分隔符
+          # （Windows 是 ; 而 Linux 是 :）和路径解析的差异
+          python -m PyInstaller --noconfirm --clean ModelScopeGGUF.spec
 
       - name: Rename artifact
         shell: bash
@@ -119,12 +117,7 @@ jobs:
 
       - name: Build single-file binary
         run: |
-          python -m PyInstaller --noconfirm --clean --onefile \
-            --name ModelScopeGGUF \
-            --add-data "icon.ico:." --add-data "icon.png:." \
-            --exclude-module tkinter.test --exclude-module test \
-            --exclude-module unittest --exclude-module pydoc_data \
-            --exclude-module sqlite3 ms_gguf_gui.py
+          python -m PyInstaller --noconfirm --clean ModelScopeGGUF.spec
 
       - name: Smoke test the built binary
         run: |
