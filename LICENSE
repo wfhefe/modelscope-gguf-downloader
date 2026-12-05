@@ -1,30 +1,3 @@
-ModelScope GGUF Downloader
-Copyright (c) 2026 wfhefe
-https://github.com/wfhefe/modelscope-gguf-downloader
-
-Licensed under the Creative Commons
-Attribution-NonCommercial 4.0 International Public License (CC BY-NC 4.0).
-
-================================================================================
-中文摘要（仅供参考，以英文原文为准）
-================================================================================
-
-  允许：个人使用、学习、研究；复制与分发；修改并发布修改版本；
-        在非商业项目中集成使用。
-  禁止：任何商业使用——包括出售本软件或其修改版本、
-        打包进付费产品或服务、通过本软件的经营获取商业利益。
-  要求：保留作者署名（wfhefe）与本许可证文件；注明对代码所做的修改。
-  担保：本软件按"原样"提供，不附带任何担保；作者不承担使用风险。
-
-  商业授权请联系：GitHub @wfhefe
-
-  本许可仅覆盖本项目源代码，不覆盖通过本软件下载的模型文件；
-  模型的使用条款由各模型作者决定。
-
-================================================================================
-CC BY-NC 4.0 官方许可协议全文
-================================================================================
-
 Creative Commons Attribution-NonCommercial 4.0 International Public License
 
 By exercising the Licensed Rights (defined below), You accept and agree to be
@@ -344,3 +317,30 @@ Creative Commons may be contacted at creativecommons.org.
 ================================================================================
 许可证全文来源：
 https://creativecommons.org/licenses/by-nc/4.0/legalcode
+
+================================================================================
+NOTE ON COPYRIGHT AND ATTRIBUTION
+================================================================================
+
+ModelScope GGUF Downloader
+Copyright (c) 2026 wfhefe
+https://github.com/wfhefe/modelscope-gguf-downloader
+
+The source code of this project is licensed under CC BY-NC 4.0:
+
+  Attribution    — credit wfhefe, link to the license, indicate changes.
+  NonCommercial  — no commercial use. You may not sell this software, bundle
+                   it into a paid product or service, or otherwise use it for
+                   commercial advantage or monetary compensation.
+
+Commercial licensing: contact the author on GitHub (@wfhefe).
+
+This license covers the source code only. Model files downloaded by this
+software are governed by the licenses chosen by their respective authors.
+
+中文摘要：
+  允许 — 个人使用、学习研究、复制分发、修改发布（非商业用途）。
+  禁止 — 任何商业使用，包括出售本软件或修改版、打包进付费产品、经营获利。
+  要求 — 保留作者署名 wfhefe 与本许可证文件，注明修改内容。
+  担保 — 按"原样"提供，作者不承担使用风险。
+  商业授权请联系：https://github.com/wfhefe
