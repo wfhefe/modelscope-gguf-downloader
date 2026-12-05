@@ -3,6 +3,10 @@
 """
 ModelScope GGUF 模型搜索与下载器 —— 核心逻辑层（无界面依赖，可单独测试）。
 
+Copyright (c) 2026 wfhefe
+License: CC BY-NC 4.0 (署名-非商业性使用) — 禁止商业使用
+https://github.com/wfhefe/modelscope-gguf-downloader
+
 接口说明（均基于 modelscope.cn 公开接口，2026-12 实测可用）：
   * 模型搜索 : GET https://modelscope.cn/openapi/v1/models   (公开，无需 Token)
   * 文件列表 : GET https://modelscope.cn/api/v1/models/{owner}/{repo}/repo/files?Revision=master

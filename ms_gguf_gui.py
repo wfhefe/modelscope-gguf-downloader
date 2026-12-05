@@ -3,6 +3,10 @@
 """
 ModelScope GGUF 模型搜索与下载器（图形界面）
 
+Copyright (c) 2026 wfhefe
+License: CC BY-NC 4.0 (署名-非商业性使用) — 禁止商业使用
+https://github.com/wfhefe/modelscope-gguf-downloader
+
 两个页面：
   * 搜索页：关键词搜索 → 选模型 → 选仓库内的 .gguf 文件 → 加入下载
   * 下载页：任务列表、总进度、暂停/继续/取消、清空已完成
@@ -512,6 +516,7 @@ class App:
         top = ttk.Frame(self.root, padding=(pad, pad, pad, 0))
         top.pack(fill="x")
         ttk.Label(top, text="ModelScope GGUF 下载器", style="Title.TLabel").pack(side="left")
+        ttk.Label(top, text="by wfhefe", style="Hint.TLabel").pack(side="left", padx=(8, 0), pady=(6, 0))
         ttk.Button(top, text="设置", width=8, command=self.open_settings).pack(side="right")
         ttk.Button(top, text="打开下载目录", width=13, command=self.open_download_dir).pack(side="right", padx=(0, 6))
         self.btn_theme = ttk.Button(top, text="🌙 深色", width=9, command=self.toggle_theme)

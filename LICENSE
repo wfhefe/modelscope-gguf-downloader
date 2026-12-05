@@ -1,21 +1,58 @@
-MIT License
+ModelScope GGUF Downloader
+Copyright (c) 2026 wfhefe
+https://github.com/wfhefe/modelscope-gguf-downloader
 
-Copyright (c) 2026 ModelScope GGUF Downloader contributors
+本作品采用 知识共享 署名-非商业性使用 4.0 国际许可协议 (CC BY-NC 4.0) 进行许可。
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+================================================================================
+允许（在下列条件下）
+================================================================================
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+  ✔ 个人使用、学习、研究
+  ✔ 复制、分发本软件
+  ✔ 修改本软件并发布修改版本
+  ✔ 在非商业项目中集成使用
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+================================================================================
+禁止
+================================================================================
+
+  ✘ 商业使用。包括但不限于：
+      - 出售本软件或其修改版本
+      - 将本软件打包进付费产品或付费服务中
+      - 通过本软件的经营获取商业利益
+  ✘ 移除或修改本文件中关于作者（wfhefe）的署名
+  ✘ 声称本软件由你原创
+
+================================================================================
+条件
+================================================================================
+
+  1. 署名
+     必须保留本许可证文件与原始作者署名（wfhefe），
+     并注明对代码所做的修改。
+
+  2. 非商业
+     不得将本软件用于商业目的。
+
+  3. 不得增加额外限制
+     不得对本许可证允许的行为施加法律条款或技术措施上的限制。
+
+  4. 无担保
+     本软件按"原样"提供，不附带任何明示或暗示的担保。
+     作者不对使用本软件造成的任何损失承担责任。
+
+================================================================================
+说明
+================================================================================
+
+  本许可证仅适用于本项目的源代码，不适用于通过本软件下载的模型文件。
+  模型文件的版权与使用条款由各模型作者决定，请遵守对应模型的许可证。
+
+  商业授权：如需商业使用，请通过 GitHub 联系作者 wfhefe 获取授权。
+
+  许可证全文（英文法律文本，具有法律效力）：
+  https://creativecommons.org/licenses/by-nc/4.0/legalcode
+
+  许可协议中文摘要（仅供参考）：
+  https://creativecommons.org/licenses/by-nc/4.0/deed.zh

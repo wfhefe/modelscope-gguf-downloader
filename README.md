@@ -2,7 +2,7 @@
 
 [![Python](https://img.shields.io/badge/Python-3.8%2B-blue)](https://www.python.org/)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux-lightgrey)]()
-[![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
+[![License](https://img.shields.io/badge/License-CC%20BY--NC%204.0-lightgrey)](LICENSE)
 
 一个专注 **GGUF 模型**的 ModelScope（魔搭）下载器，图形界面，支持 **Windows 10/11（32/64 位）与 Linux（x86_64 / arm64）**，双击即用、无需装 Python。
 
@@ -159,4 +159,18 @@ client.download_file(
 
 ## License
 
-[MIT](LICENSE)
+版权所有 © 2026 **wfhefe** — 保留所有权利
+
+本项目采用 **[CC BY-NC 4.0](LICENSE)**（署名 — 非商业性使用 4.0 国际）许可协议。
+
+| | |
+| --- | --- |
+| ✅ 允许 | 个人学习、研究使用；复制、修改、分发；非商业项目集成 |
+| ❌ 禁止 | **任何商业使用**，包括出售软件、打包进付费产品、用于经营获利 |
+| 📌 要求 | 保留作者署名 `wfhefe`，注明修改内容 |
+
+**如需商业授权，请通过 GitHub 联系作者。**
+
+> 注意：本许可证仅覆盖本项目源代码。通过本软件下载的模型文件，
+> 版权与使用条款由各模型作者决定，请单独遵守对应模型的许可证。
+
