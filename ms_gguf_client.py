@@ -659,6 +659,19 @@ def app_dir() -> str:
     return os.path.dirname(os.path.abspath(__file__))
 
 
+def resource_path(name: str) -> str:
+    """
+    读取打包进程序的资源文件（如图标）的运行时路径。
+
+    PyInstaller 用 --add-data 打包的资源会解压到 sys._MEIPASS；
+    源码运行时就在脚本同级目录。
+    """
+    base = getattr(sys, "_MEIPASS", None)
+    if base:
+        return os.path.join(base, name)
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), name)
+
+
 def default_download_dir() -> str:
     """默认下载目录：程序所在目录下的 downloads。"""
     return os.path.join(app_dir(), "downloads")

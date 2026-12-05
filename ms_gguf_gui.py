@@ -21,7 +21,7 @@ import threading
 import time
 import tkinter as tk
 from dataclasses import dataclass, field
-from tkinter import filedialog, messagebox, ttk
+from tkinter import filedialog, font as tkfont, messagebox, ttk
 
 from ms_gguf_client import (
     ApiError,
@@ -34,6 +34,7 @@ from ms_gguf_client import (
     fmt_count,
     fmt_date,
     human_size,
+    resource_path,
     safe_dirname,
 )
 
@@ -118,12 +119,270 @@ class DownloadTask:
         return max(0.0, min(1.0, self.done / self.total))
 
 
+def set_window_icon(root: tk.Tk) -> None:
+    """
+    设置窗口 / 任务栏图标。
+
+    PyInstaller 的 --icon 只改 exe 文件本身的图标，
+    窗口和任务栏用的是 Tk 的默认羽毛图标，必须运行时设置。
+    """
+    ico = resource_path("icon.ico")
+    png = resource_path("icon.png")
+    # Windows 用 iconbitmap 效果最好
+    try:
+        if os.path.exists(ico):
+            root.iconbitmap(default=ico)
+            return
+    except Exception:
+        pass
+    # 跨平台兜底：iconphoto（Linux/macOS 主要靠这个）
+    try:
+        if os.path.exists(png):
+            img = tk.PhotoImage(file=png)
+            root.iconphoto(True, img)
+            root._icon_ref = img  # 防止被 GC 回收
+            return
+    except Exception:
+        pass
+    try:
+        if os.path.exists(ico):
+            root.iconphoto(True, tk.PhotoImage(file=ico))
+    except Exception:
+        pass
+
+
+def pick_ui_font(root: tk.Tk) -> str:
+    """
+    选一个系统里真实存在的界面字体，避免 Linux/macOS 上缺字变成方块。
+    按“中文字体优先、退化到默认”的顺序挑。
+    """
+    try:
+        available = set(tkfont.families(root))
+    except Exception:
+        available = set()
+    candidates = [
+        "Microsoft YaHei UI",  # Windows
+        "Microsoft YaHei",
+        "PingFang SC",         # macOS
+        "Hiragino Sans GB",
+        "Noto Sans CJK SC",    # 常见 Linux 中文字体
+        "Source Han Sans SC",
+        "WenQuanYi Micro Hei",
+        "DejaVu Sans",         # Linux 兜底（无中文时会退化，但不至于崩溃）
+        "Segoe UI",            # 老 Windows
+        "TkDefaultFont",
+    ]
+    for name in candidates:
+        if name in available:
+            return name
+    return "TkDefaultFont"
+
+
+def pick_theme(style: ttk.Style) -> str:
+    """挑一个当前平台可用的 ttk 主题。"""
+    try:
+        themes = set(style.theme_names())
+    except Exception:
+        themes = set()
+    for name in ("vista", "winnative", "clam", "alt", "default"):
+        if name in themes:
+            return name
+    return "default"
+
+
+# ---------------------------------------------------------------- 深浅色主题
+LIGHT = {
+    "name": "light",
+    "bg": "#f5f6f8",            # 窗口底色
+    "surface": "#ffffff",       # 表格/输入框底色
+    "surface_alt": "#f7f9fc",   # 表格斑马纹
+    "fg": "#1f2328",            # 主文字
+    "fg_muted": "#666666",      # 次要文字
+    "border": "#d0d7de",
+    "pager_bg": "#eef1f5",
+    "pager_fg": "#444444",
+    "accent": "#0b5cad",
+    "row_even": "#ffffff",
+    "row_odd": "#f7f9fc",
+    "st_done": "#1a7f37",
+    "st_error": "#c62828",
+    "st_paused": "#b26a00",
+    "st_cancelled": "#888888",
+    "st_running": "#0b5cad",
+    "sel_bg": "#cfe4ff",
+    "sel_fg": "#0b2e57",
+}
+
+DARK = {
+    "name": "dark",
+    "bg": "#1e1f22",
+    "surface": "#2b2d31",
+    "surface_alt": "#26282c",
+    "fg": "#e6e6e6",
+    "fg_muted": "#9aa0a6",
+    "border": "#3a3d42",
+    "pager_bg": "#26282c",
+    "pager_fg": "#c9ccd1",
+    "accent": "#4c9aff",
+    "row_even": "#2b2d31",
+    "row_odd": "#26282c",
+    "st_done": "#4ade80",
+    "st_error": "#ff6b6b",
+    "st_paused": "#f0b429",
+    "st_cancelled": "#8b9096",
+    "st_running": "#4c9aff",
+    "sel_bg": "#2f5d9e",
+    "sel_fg": "#ffffff",
+}
+
+
+def apply_theme_colors(root: tk.Tk, style: ttk.Style, palette: dict, ui_font: str, scale: float) -> None:
+    """
+    把配色应用到 ttk 样式和 Tk 默认选项。
+
+    深色模式统一用 clam 主题——vista/xpnative 是系统原生绘制，
+    很多颜色项不生效，深色下会出现白底白字的补丁。
+    """
+    p = palette
+    dark = p["name"] == "dark"
+
+    # 深色必须用 clam；浅色优先用系统原生主题（更好看）
+    base_theme = "clam" if dark else pick_theme(style)
+    try:
+        style.theme_use(base_theme)
+    except Exception:
+        pass
+
+    bg = p["bg"]
+    surface = p["surface"]
+    alt = p["surface_alt"]
+    border = p["border"]
+    fg = p["fg"]
+    muted = p["fg_muted"]
+
+    root.configure(bg=bg)
+
+    # ---- 原生 Tk 控件（Menu、下拉列表）不受 ttk 控制，用 option 数据库 ----
+    root.option_add("*Background", bg)
+    root.option_add("*Foreground", fg)
+    root.option_add("*Menu.background", surface)
+    root.option_add("*Menu.foreground", fg)
+    root.option_add("*Menu.activeBackground", p["sel_bg"])
+    root.option_add("*Menu.activeForeground", p["sel_fg"])
+    root.option_add("*TCombobox*Listbox.background", surface)
+    root.option_add("*TCombobox*Listbox.foreground", fg)
+    root.option_add("*TCombobox*Listbox.selectBackground", p["sel_bg"])
+    root.option_add("*TCombobox*Listbox.selectForeground", p["sel_fg"])
+
+    # ---- 全局默认 ----
+    style.configure(".", background=bg, foreground=fg, fieldbackground=surface, bordercolor=border)
+
+    # ---- Frame / Label ----
+    style.configure("TFrame", background=bg)
+    style.configure("TLabel", background=bg, foreground=fg)
+    style.configure("TLabelframe", background=bg, bordercolor=border, lightcolor=border, darkcolor=border)
+    style.configure("TLabelframe.Label", background=bg, foreground=fg)
+    # clam 主题下勾选框的 indicator 默认太小，容易出现“□”被压成一条竖线
+    _ind = int(14 * scale)
+    style.configure("TCheckbutton", background=bg, foreground=fg, padding=(4, 4),
+                    indicatorsize=_ind, indicatorbackground=surface,
+                    indicatorforeground=p["accent"], bordercolor=border,
+                    lightcolor=border, darkcolor=border)
+    style.map("TCheckbutton",
+              background=[("active", bg)],
+              indicatorbackground=[("selected", p["accent"]), ("active", alt)],
+              indicatorforeground=[("selected", p["sel_fg"])],
+              foreground=[("disabled", muted)])
+    style.configure("TRadiobutton", background=bg, foreground=fg, padding=(4, 4),
+                    indicatorsize=_ind, indicatorbackground=surface,
+                    indicatorforeground=p["accent"], bordercolor=border)
+    style.map("TRadiobutton", background=[("active", bg)],
+              indicatorbackground=[("selected", p["accent"])])
+    style.configure("TPanedwindow", background=bg)
+    style.configure("TSeparator", background=border)
+
+    # ---- 按钮 ----
+    # padding 显式给足，否则 clam 主题下中文按钮文字会被裁切
+    style.configure("TButton", background=surface, foreground=fg, bordercolor=border,
+                    lightcolor=border, darkcolor=border, focusthickness=0, relief="flat",
+                    padding=(10, 5), anchor="center")
+    style.map("TButton",
+              background=[("pressed", border), ("active", alt), ("disabled", bg)],
+              foreground=[("disabled", muted)])
+
+    # ---- 输入框 / 下拉框 ----
+    style.configure("TEntry", fieldbackground=surface, background=surface, foreground=fg,
+                    insertcolor=fg, bordercolor=border, lightcolor=border, darkcolor=border,
+                    padding=(6, 4))
+    style.map("TEntry",
+              fieldbackground=[("disabled", bg), ("readonly", surface)],
+              foreground=[("disabled", muted)])
+
+    style.configure("TCombobox", fieldbackground=surface, background=surface, foreground=fg,
+                    arrowcolor=fg, bordercolor=border, lightcolor=border, darkcolor=border,
+                    padding=(6, 4), arrowsize=int(12 * scale))
+    style.map("TCombobox",
+              fieldbackground=[("readonly", surface), ("disabled", bg)],
+              background=[("active", alt), ("readonly", surface)],
+              foreground=[("readonly", fg), ("disabled", muted)],
+              selectbackground=[("readonly", surface)],
+              selectforeground=[("readonly", fg)])
+    # 下拉箭头区域宽度：clam 下默认很窄，点不到
+    try:
+        style.configure("TCombobox", arrowsize=int(14 * scale))
+    except Exception:
+        pass
+
+    # ---- 选项卡 ----
+    style.configure("TNotebook", background=bg, bordercolor=border,
+                    lightcolor=bg, darkcolor=bg, tabmargins=(2, 4, 2, 0))
+    style.configure("TNotebook.Tab", background=surface, foreground=muted, padding=(12, 5),
+                    bordercolor=border, lightcolor=surface, darkcolor=surface)
+    style.map("TNotebook.Tab",
+              background=[("selected", bg), ("active", alt)],
+              foreground=[("selected", p["accent"]), ("active", fg)])
+
+    # ---- 滚动条 ----
+    style.configure("TScrollbar", background=alt, troughcolor=bg, bordercolor=bg,
+                    arrowcolor=fg, lightcolor=border, darkcolor=border)
+    style.map("TScrollbar", background=[("active", border), ("pressed", p["accent"])])
+
+    # ---- 进度条 ----
+    style.configure("TProgressbar", background=p["accent"], troughcolor=alt,
+                    bordercolor=border, lightcolor=p["accent"], darkcolor=p["accent"])
+
+    # ---- Treeview（表格）----
+    style.configure("Treeview", background=surface, fieldbackground=surface, foreground=fg,
+                    rowheight=int(22 * scale), font=(ui_font, 9),
+                    bordercolor=border, lightcolor=surface, darkcolor=surface, borderwidth=1)
+    style.map("Treeview",
+              background=[("selected", p["sel_bg"])],
+              foreground=[("selected", p["sel_fg"])])
+    style.configure("Treeview.Heading", background=alt, foreground=fg,
+                    font=(ui_font, 9, "bold"), relief="flat", borderwidth=0,
+                    bordercolor=border, lightcolor=alt, darkcolor=alt)
+    style.map("Treeview.Heading",
+              background=[("active", border), ("pressed", border)],
+              foreground=[("active", fg)],
+              relief=[("pressed", "flat")])
+
+    # ---- 自定义样式 ----
+    style.configure("Title.TLabel", font=(ui_font, 13, "bold"), background=bg, foreground=fg)
+    style.configure("Hint.TLabel", foreground=muted, background=bg)
+    style.configure("Status.TLabel", foreground=fg, background=bg)
+    style.configure("Pager.TFrame", background=p["pager_bg"])
+    style.configure("Pager.TLabel", background=p["pager_bg"], foreground=p["pager_fg"])
+    style.configure("TMenubutton", background=surface, foreground=fg, bordercolor=border,
+                    lightcolor=border, darkcolor=border)
+    style.map("TMenubutton", background=[("active", alt)])
+
 class App:
     def __init__(self, root: tk.Tk):
         self.root = root
         self.cfg = load_config()
 
         self.root.title(APP_TITLE)
+        set_window_icon(self.root)
         self.scale = max(1.0, float(self.root.winfo_fpixels("1i")) / 96.0)
         self._fit_window()
 
@@ -146,6 +405,14 @@ class App:
         self.tasks: list[DownloadTask] = []
         self.running = False          # 是否有后台下载线程在跑
         self.current_task: int = -1   # 正在下载的任务索引
+
+        # 先确定可用字体，供后续构建界面使用（跨平台关键）
+        self.ui_font = pick_ui_font(self.root)
+        # 主题：light / dark
+        self.theme_name = self.cfg.get("theme", "light")
+        if self.theme_name not in ("light", "dark"):
+            self.theme_name = "light"
+        self.palette = DARK if self.theme_name == "dark" else LIGHT
 
         self._build_ui()
         self._setup_styles()
@@ -175,17 +442,67 @@ class App:
     # ================================================================ UI
     def _setup_styles(self):
         style = ttk.Style(self.root)
+        ui_font = pick_ui_font(self.root)
+        self.ui_font = ui_font
+        apply_theme_colors(self.root, style, self.palette, ui_font, self.scale)
+        # 表格行颜色（斑马纹 + 状态色）跟随主题
+        self._apply_tree_colors()
+
+    def _apply_tree_colors(self):
+        """把当前主题的行颜色应用到两个表格。"""
+        p = self.palette
         try:
-            style.theme_use("vista")
+            self.model_tree.tag_configure("odd", background=p["row_odd"], foreground=p["fg"])
+            self.model_tree.tag_configure("even", background=p["row_even"], foreground=p["fg"])
         except Exception:
             pass
-        style.configure("Treeview", rowheight=self.px(22), font=("Microsoft YaHei UI", 9))
-        style.configure("Treeview.Heading", font=("Microsoft YaHei UI", 9, "bold"))
-        style.configure("Title.TLabel", font=("Microsoft YaHei UI", 13, "bold"))
-        style.configure("Hint.TLabel", foreground="#666")
-        style.configure("Status.TLabel", foreground="#333")
-        style.configure("Pager.TFrame", background="#f2f5f9")
-        style.configure("Pager.TLabel", background="#f2f5f9", foreground="#444")
+        try:
+            self.task_tree.tag_configure(ST_DONE, foreground=p["st_done"])
+            self.task_tree.tag_configure(ST_ERROR, foreground=p["st_error"])
+            self.task_tree.tag_configure(ST_PAUSED, foreground=p["st_paused"])
+            self.task_tree.tag_configure(ST_CANCELLED, foreground=p["st_cancelled"])
+            self.task_tree.tag_configure(ST_DOWNLOADING, foreground=p["st_running"])
+        except Exception:
+            pass
+
+    def toggle_theme(self):
+        """在浅色 / 深色之间切换，并记住选择。"""
+        self.theme_name = "dark" if self.theme_name == "light" else "light"
+        self.palette = DARK if self.theme_name == "dark" else LIGHT
+        self.cfg["theme"] = self.theme_name
+        save_config(self.cfg)
+        self._setup_styles()
+        self._restyle_menus()
+        self._update_theme_button()
+        self.status_var.set(f"已切换到{'深色' if self.theme_name == 'dark' else '浅色'}主题。")
+
+    def _update_theme_button(self):
+        try:
+            self.btn_theme.configure(text="☀ 浅色" if self.theme_name == "dark" else "🌙 深色")
+        except Exception:
+            pass
+
+    def _restyle_menus(self):
+        """Tk 的 Menu 不受 ttk 样式影响，切换主题时要重建。"""
+        p = self.palette
+        try:
+            self.task_menu.destroy()
+        except Exception:
+            pass
+        self.task_menu = tk.Menu(
+            self.root, tearoff=0,
+            background=p["surface"], foreground=p["fg"],
+            activebackground=p["sel_bg"], activeforeground=p["sel_fg"],
+            bd=0, relief="flat",
+        )
+        self.task_menu.add_command(label="暂停", command=self.pause_selected)
+        self.task_menu.add_command(label="继续", command=self.resume_selected)
+        self.task_menu.add_separator()
+        self.task_menu.add_command(label="删除任务", command=self.delete_selected)
+        self.task_menu.add_command(label="删除任务并删已下载文件", command=lambda: self.delete_selected(remove_files=True))
+        self.task_menu.add_separator()
+        self.task_menu.add_command(label="打开所在文件夹", command=self.reveal_selected)
+        self.task_menu.add_command(label="复制下载链接", command=self.copy_selected_links)
 
     def _build_ui(self):
         pad = 8
@@ -197,6 +514,9 @@ class App:
         ttk.Label(top, text="ModelScope GGUF 下载器", style="Title.TLabel").pack(side="left")
         ttk.Button(top, text="设置", width=8, command=self.open_settings).pack(side="right")
         ttk.Button(top, text="打开下载目录", width=13, command=self.open_download_dir).pack(side="right", padx=(0, 6))
+        self.btn_theme = ttk.Button(top, text="🌙 深色", width=9, command=self.toggle_theme)
+        self.btn_theme.pack(side="right", padx=(0, 6))
+        self._update_theme_button()
 
         # ---------- 选项卡 ----------
         self.notebook = ttk.Notebook(self.root)
@@ -228,7 +548,7 @@ class App:
         bar.pack(fill="x", padx=pad, pady=(pad, 0))
 
         self.keyword_var = tk.StringVar()
-        entry = ttk.Entry(bar, textvariable=self.keyword_var, font=("Microsoft YaHei UI", 10))
+        entry = ttk.Entry(bar, textvariable=self.keyword_var, font=(getattr(self, "ui_font", "TkDefaultFont"), 10))
         entry.grid(row=0, column=0, sticky="ew", padx=(0, 8), ipady=3)
         entry.bind("<Return>", lambda e: self.do_search())
         bar.columnconfigure(0, weight=1)
@@ -280,7 +600,7 @@ class App:
         self.btn_next.pack(side="left")
         ttk.Label(pager, text="每页", style="Pager.TLabel").pack(side="left", padx=(px(12), px(2)))
         self.page_size_var = tk.StringVar(value=str(self.page_size))
-        ps = ttk.Combobox(pager, textvariable=self.page_size_var, values=[str(x) for x in PAGE_SIZES], width=3, state="readonly")
+        ps = ttk.Combobox(pager, textvariable=self.page_size_var, values=[str(x) for x in PAGE_SIZES], width=4, state="readonly")
         ps.pack(side="left")
         ps.bind("<<ComboboxSelected>>", lambda e: self.change_page_size())
         # 页码直达
@@ -381,11 +701,11 @@ class App:
         self.task_tree.pack(side="left", fill="both", expand=True)
         tscroll.pack(side="right", fill="y")
 
-        self.task_tree.tag_configure(ST_DONE, foreground="#1a7f37")
-        self.task_tree.tag_configure(ST_ERROR, foreground="#c62828")
-        self.task_tree.tag_configure(ST_PAUSED, foreground="#b26a00")
-        self.task_tree.tag_configure(ST_CANCELLED, foreground="#888888")
-        self.task_tree.tag_configure(ST_DOWNLOADING, foreground="#0b5cad")
+        # 状态颜色在 _apply_tree_colors 里按主题统一设置
+        try:
+            self._apply_tree_colors()
+        except Exception:
+            pass
 
         # 双击任务行 → 当前任务则暂停/继续
         self.task_tree.bind("<Double-1>", self._on_task_double_click)
@@ -403,16 +723,8 @@ class App:
         tip.pack(fill="x")
 
     def _build_task_menu(self):
-        """任务右键菜单。"""
-        self.task_menu = tk.Menu(self.root, tearoff=0)
-        self.task_menu.add_command(label="暂停", command=self.pause_selected)
-        self.task_menu.add_command(label="继续", command=self.resume_selected)
-        self.task_menu.add_separator()
-        self.task_menu.add_command(label="删除任务", command=self.delete_selected)
-        self.task_menu.add_command(label="删除任务并删已下载文件", command=lambda: self.delete_selected(remove_files=True))
-        self.task_menu.add_separator()
-        self.task_menu.add_command(label="打开所在文件夹", command=self.reveal_selected)
-        self.task_menu.add_command(label="复制下载链接", command=self.copy_selected_links)
+        """任务右键菜单（配色由当前主题决定）。"""
+        self._restyle_menus()
 
     def _on_task_right_click(self, event):
         """右键：选中右键点中的那一行（若未选中），再弹出菜单。"""
@@ -526,8 +838,7 @@ class App:
                 values=(m.repo_id, fmt_count(m.downloads), human_size(m.file_size), fmt_date(m.last_modified), m.license),
                 tags=("odd" if i % 2 else "even",),
             )
-        self.model_tree.tag_configure("odd", background="#f7f9fc")
-        self.model_tree.tag_configure("even", background="#ffffff")
+        self._apply_tree_colors()
 
         pages = max(1, (total + self.page_size - 1) // self.page_size) if total else 1
         self.page_label.configure(text=f"第 {page} / {pages} 页")
@@ -1195,7 +1506,34 @@ def main():
     root.mainloop()
 
 
+def selftest() -> int:
+    """
+    --selftest：只初始化界面然后退出，用于 CI 验证打包后的二进制能正常加载。
+    返回 0 表示成功。
+    """
+    try:
+        enable_high_dpi()
+        root = tk.Tk()
+        try:
+            root.tk.call("tk", "scaling", root.winfo_fpixels("1i") / 72.0)
+        except Exception:
+            pass
+        app = App(root)
+        root.update_idletasks()
+        root.update()
+        print(f"selftest OK | font={app.ui_font} | tk={root.tk.call('info', 'patchlevel')}")
+        root.destroy()
+        return 0
+    except Exception:
+        import traceback
+
+        traceback.print_exc()
+        return 1
+
+
 if __name__ == "__main__":
+    if "--selftest" in sys.argv:
+        sys.exit(selftest())
     try:
         main()
     except Exception:
